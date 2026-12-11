@@ -1,0 +1,51 @@
+<!-- Local rules -->
+
+<!-- Modify it at your will. -->
+<!-- Copyright (C) 2015, Wazuh Inc. -->
+
+<!-- Example -->
+<group name="local,syslog,sshd,">
+  <rule id="100100" level="10" frequency="5" timeframe="120" ignore="60">
+    <if_matched_sid>5760</if_matched_sid>
+    <same_source_ip />
+    <description>LAB: 5+ failed logins from the same IP address within 2 minutes or less</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <rule id="100103" level="12">
+    <if_sid>5715,40112</if_sid>
+    <match>testuser</match>
+    <description>LAB: successful login to monitored test account</description>
+    <mitre><id>T1078</id></mitre>
+  </rule>
+</group>
+
+<group name="misp,">
+  <rule id="100630" level="12">
+    <if_sid>100620</if_sid>
+    <field name="result_flags.ip_src_misp">^true$</field>
+    <description>MISP - source IP $(ioc.ip_src) found in threat intel - $(misp_response.ip_src.event_info)</description>
+    <group>misp_hit,</group>
+  </rule>
+  <rule id="100631" level="12">
+    <if_sid>100620</if_sid>
+    <field name="result_flags.ip_dst_misp">^true$</field>
+    <description>MISP - destination IP $(ioc.ip_dst) found in threat intel - $(misp_response.ip_dst.event_info)</description>
+    <group>misp_hit,</group>
+  </rule>
+  <rule id="100632" level="13">
+    <if_sid>100620</if_sid>
+    <field name="result_flags.sha256_misp">^true$</field>
+    <description>MISP - file hash $(ioc.sha256) found in threat intel - $(misp_response.sha256.event_info)</description>
+    <group>misp_hit,</group>
+  </rule>
+  <rule id="100640" level="12">
+    <if_group>authentication_failed</if_group>
+    <list field="srcip" lookup="address_match_key">etc/lists/misp-iocs</list>
+    <description>Login attempt from $(srcip), an address on the MISP threat intel blocklist</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>misp_blocklist,</group>
+  </rule>
+</group>
